@@ -917,6 +917,7 @@ class GuildWar(commands.Cog):
                 if i > 0 and mode > 0:
                     break
                 get : RequestResult = await self.requestCrew(tid, i)
+                await asyncio.sleep(0.2)
                 if get is None:
                     if i == 0: # if error on page 0, the crew doesn't exist
                         return {'error':'Crew not found or Service unavailable'}
@@ -2804,7 +2805,7 @@ class GuildWar(commands.Cog):
                 if data[2][1] is not None: # add timestamp if it exists
                     timestamp : datetime|None = data[2][1].timestamp
                     if timestamp is not None:
-                        desc = "Updated: **{}** ago\n".format(
+                        desc = "Updated **once per hour**, at the **15 minutes** mark at the latest.\n".format(
                             self.bot.util.delta2str(self.bot.util.JST() - timestamp, 0)
                         ) + desc
                 if len(data[1]) > 0:

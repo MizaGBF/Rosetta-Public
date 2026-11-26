@@ -51,7 +51,8 @@ class Network():
 
     __slots__ = (
         "bot", "user_agent", "last_tl", "client", "client_req",
-        "gbf_client", "gbf_client_req", "gbf_account_failed"
+        "gbf_client", "gbf_client_req", "gbf_account_failed",
+        "gbf_account_state"
     )
 
     def __init__(self : Network, bot : DiscordBot) -> None:
@@ -65,6 +66,7 @@ class Network():
         self.gbf_client : aiohttp.ClientSession|None = None
         self.gbf_client_req : dict[int, Callable] = {}
         self.gbf_account_failed : bool = False
+        self.gbf_account_state : int = self.AccountStatus.UNSET
 
     def init(self : Network) -> None:
         pass
@@ -364,7 +366,8 @@ class Network():
                 ct : str = response.headers.get('content-type', '')
                 is_json : bool = 'application/json' in ct
                 if expect_JSON and not is_json: # we expected a json but we didn't receive one
-                    self.set_account_state(self.AccountStatus.DOWN) # the account is likely down
+                     # the account is likely down
+                    self.set_account_state(self.AccountStatus.DOWN)
                     return None
                 # retrieve cookies
                 if 'set-cookie' in response.headers:
@@ -472,12 +475,13 @@ class Network():
         if self.has_account() and await self.gbf_available(skip_check=True): # check if the account exists
             state : int = self.bot.data.save['gbfaccount'].get('state', self.AccountStatus.UNSET)
             last : datetime|None = self.bot.data.save['gbfaccount'].get('last', None)
-            # if it's down...
+            # if it's not down...
             if (state != self.AccountStatus.DOWN
                     and (last is None or self.bot.util.JST() - last >= timedelta(seconds=3600))):
                 # attempt a request
                 await self.bot.net.requestGBF("an/z/14", expect_JSON=True)
-                if self.bot.data.save['gbfaccount'].get('state', self.AccountStatus.UNSET) == self.AccountStatus.DOWN:
+                state = self.bot.data.save['gbfaccount'].get('state', self.AccountStatus.UNSET)
+                if state == self.AccountStatus.DOWN:
                     self.bot.logger.push(
                         (
                             "[TASK] 'admin:status' refresh_account() failed.\n"
@@ -485,6 +489,17 @@ class Network():
                         ),
                         level=self.bot.logger.WARNING
                     )
+                self.gbf_account_state = state
+            elif state == self.AccountStatus.DOWN and self.gbf_account_state == self.AccountStatus.OK:
+                self.bot.logger.push(
+                    (
+                        "[TASK] 'admin:status' refresh_account().\n"
+                        "The Account might be down.\n"
+                        "Try to set the cookie anew or test if a request work."
+                    ),
+                    level=self.bot.logger.WARNING
+                )
+                self.gbf_account_state = state
 
     """has_account()
     Return if the GBF account is set
@@ -605,7 +620,7 @@ class Network():
                 k:v for k, v in cookie.items() if k in reference
             }
             # account has a new cookie so it should be considered ok
-            self.bot.data.save['gbfaccount']['state'] = self.AccountStatus.OK
+            self.set_account_state(self.AccountStatus.OK)
             # cookie just updated, updating the last timestamp
             self.bot.data.save['gbfaccount']['last'] = self.bot.util.JST()
             self.bot.data.pending = True
@@ -620,14 +635,20 @@ class Network():
     Parameters
     ----------
     state: Integer, 0 for undefined, 1 for good, 2 for bad
+    
+    Returns
+    ----------
+    bool: True if it changed from its previous state, False otherwise
     """
-    def set_account_state(self : Network, state : int) -> None:
+    def set_account_state(self : Network, state : int) -> bool:
         try:
             if state != self.bot.data.save['gbfaccount'].get('state', self.AccountStatus.UNSET):
                 self.bot.data.save['gbfaccount']['state'] = state
                 self.bot.data.pending = True
+                return True
         except:
             pass
+        return False
 
     """gbf_version()
     Coroutine to retrieve the GBF version number. If success, call gbf_update() and return its result

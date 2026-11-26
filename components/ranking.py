@@ -866,8 +866,10 @@ class Ranking():
                             skip_mode = 1 # skip all
                         elif (self.bot.data.save['gw']['dates'][self.REVERSE_DAYS_FULL[i - 1]]
                                 - update_time
-                                < timedelta(days=0, seconds=18800)):
+                                < timedelta(days=0, seconds=16800)):
                             skip_mode = 1 # skip all
+                        elif update_time.minute > 10: # only update players hourly
+                            skip_mode = 3 # skip players
                     case 'Interlude':
                         if update_time.minute > 10: # only update players hourly
                             skip_mode = 1 # skip all
@@ -881,8 +883,10 @@ class Ranking():
                             skip_mode = 3 # skip player
                         elif (self.bot.data.save['gw']['dates'][self.REVERSE_DAYS_FULL[i - 1]]
                                 - update_time
-                                < timedelta(days=0, seconds=18800)): # skip during break
+                                < timedelta(days=0, seconds=16800)): # skip during break
                             skip_mode = 1 # skip all
+                        elif update_time.minute > 10: # only update players hourly
+                            skip_mode = 3 # skip players
                 break
         return skip_mode
 
