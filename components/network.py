@@ -461,11 +461,17 @@ class Network():
     Dict: Resulting dict
     """
     def str2cookie(self : Network, header : str) -> dict[str, str]:
-        cd : dict[str, str] = {}
+        cd: dict[str, str] = {}
         for c in header.split(";"): # split via ;
-            ct : list[str] = c.split("=", 1) # then each element by =
-            cd[ct[0].strip()] = ct[1].strip() # store each part as a pair in our dict
-        # return the dict
+            part = c.strip()
+            if part == "":
+                # ignore empty strings
+                continue
+            # separate on first =
+            key, sep, value = part.partition("=")
+            if sep == "=":
+                # store key and value in dict
+                cd[key.strip()] = value.strip()
         return cd
 
     """refresh_account()
