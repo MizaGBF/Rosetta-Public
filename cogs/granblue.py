@@ -1694,6 +1694,10 @@ class GranblueFantasy(commands.Cog):
             (
                 c.replace(year=2025, month=1, day=14, hour=21, minute=30, second=0, microsecond=0),
                 "the Mjolnir's nerf\n"
+            ),
+            (
+                c.replace(year=2026, month=12, day=7, hour=12, minute=0, second=0, microsecond=0),
+                "the NHN's 2 weeks maintenance\n"
             )
         ]
         # Additional texts
